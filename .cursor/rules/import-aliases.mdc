@@ -1,0 +1,15 @@
+---
+description: Prefer path aliases for cross-folder imports
+alwaysApply: true
+---
+
+# Import aliases
+
+For imports across folders, always use:
+
+- `@components/...` → `src/components/...`
+- `@lib/...` → `src/lib/...`
+- `@assets/...` → `src/assets/...`
+
+Keep short relative imports only within the same directory (e.g. `./types`, `./constants`).
+Do not use `../` to reach another top-level src folder.
