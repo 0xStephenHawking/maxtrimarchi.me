@@ -1,8 +1,8 @@
 <script lang="ts">
-  import GithubLink from './lib/GithubLink.svelte'
-  import { loadRapier } from './lib/physics'
-  import Playground from './lib/Playground.svelte'
-  import Unsupported from './lib/Unsupported.svelte'
+  import GithubLink from '@components/layout/GithubLink.svelte'
+  import Playground from '@components/playground/Playground.svelte'
+  import Unsupported from '@components/system/Unsupported.svelte'
+  import { loadRapier } from '@lib/physics'
 
   /** Starts the Rapier download after first paint so it does not compete with LCP. */
   function deferRapier() {
