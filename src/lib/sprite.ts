@@ -1,34 +1,57 @@
+import type { ObjectId } from './objects'
+import { OBJECTS } from './objects'
+
 /**
- * Rasterizes the ball artwork once per device-pixel diameter so drawing stays
- * a cheap `drawImage` per frame. Smoothing is off so pixel art stays crisp.
+ * Rasterizes object artwork once per (id, device-pixel diameter) so drawing
+ * stays a cheap `drawImage` per frame. Smoothing is off so pixel art stays crisp.
  */
 export class SpriteCache {
-  private image: HTMLImageElement
-  private sprites = new Map<number, HTMLCanvasElement>()
+  private images = new Map<ObjectId, HTMLImageElement>()
+  private sprites = new Map<string, HTMLCanvasElement>()
+  private loading = new Map<ObjectId, Promise<void>>()
 
-  private constructor(image: HTMLImageElement) {
-    this.image = image
+  static async create(initial: ObjectId = 'ball'): Promise<SpriteCache> {
+    const cache = new SpriteCache()
+    await cache.ensure(initial)
+    return cache
   }
 
-  static async load(url: string): Promise<SpriteCache> {
+  ensure(id: ObjectId): Promise<void> {
+    if (this.images.has(id)) return Promise.resolve()
+    let pending = this.loading.get(id)
+    if (pending) return pending
+    pending = this.load(id)
+    this.loading.set(id, pending)
+    return pending
+  }
+
+  private async load(id: ObjectId): Promise<void> {
     const image = new Image()
     image.decoding = 'async'
-    image.src = url
+    image.src = OBJECTS[id].spriteUrl
     await image.decode()
-    return new SpriteCache(image)
+    this.images.set(id, image)
+    this.loading.delete(id)
   }
 
-  ball(diameterDevicePx: number): HTMLCanvasElement {
+  ready(id: ObjectId): boolean {
+    return this.images.has(id)
+  }
+
+  sprite(id: ObjectId, diameterDevicePx: number): HTMLCanvasElement | null {
+    const image = this.images.get(id)
+    if (!image) return null
     const size = Math.max(1, Math.round(diameterDevicePx))
-    let canvas = this.sprites.get(size)
+    const key = `${id}:${size}`
+    let canvas = this.sprites.get(key)
     if (!canvas) {
       canvas = document.createElement('canvas')
       canvas.width = size
       canvas.height = size
       const ctx = canvas.getContext('2d')!
       ctx.imageSmoothingEnabled = false
-      ctx.drawImage(this.image, 0, 0, size, size)
-      this.sprites.set(size, canvas)
+      ctx.drawImage(image, 0, 0, size, size)
+      this.sprites.set(key, canvas)
     }
     return canvas
   }
